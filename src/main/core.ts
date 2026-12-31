@@ -13,10 +13,11 @@ import {
   type WriteResult,
 } from '../shared/types';
 import { diffFile, fileState, type FileState } from './diff';
-import { assertRealInside, atomicWrite, isNeverCopied, safeJoin } from './files';
+import { assertRealInside, atomicWrite, isNeverCopied, readIfExists, safeJoin } from './files';
 import { isCategoryId, listCategoryFiles, planCopy, readCategoryState } from './categories';
 import { Backups, BACKUP_ID_RE } from './backups';
 import { d2ptGuideHero, GUIDE_FILE_RE, type GeneratedGuides } from './guides';
+import { HERO_GRID_FILE, mergeMetaGrid, type HeroGridConfig } from './meta';
 import { discoverAccountIds, findSteamPath, isDotaRunning, readAccountMeta, type AccountMeta } from './steam';
 
 type AccountSnapshot = Partial<Record<CategoryId, Record<string, FileState>>>;
@@ -323,6 +324,49 @@ export class Core {
             categories: ['builds'],
           });
           results.push({ ...r, filesRemoved: r.ok ? deletes.length : 0 });
+        } catch (e) {
+          results.push({ accountId: t, ok: false, error: (e as Error).message, filesWritten: 0 });
+        }
+      }
+      await this.cleanEmptyBackup(backupId);
+      return { ok: results.every((r) => r.ok), results };
+    });
+  }
+
+  /**
+   * Add (or replace) the "D2PT Meta" config in each target's hero grid, with a backup first.
+   * The player's other hero grid configs are kept.
+   */
+  async installMetaGrid(targetIds: string[], config: HeroGridConfig): Promise<WriteResult> {
+    return this.exclusive(async () => {
+      const steamPath = await this.refreshAccounts();
+      const targets = this.requireTargets(targetIds);
+      if (config.categories.every((c) => c.hero_ids.length === 0)) {
+        return { ok: false, error: 'No heroes to add.', results: [] };
+      }
+      if (await this.dotaRunning()) return { ok: false, error: DOTA_RUNNING, results: [] };
+
+      const backupId = await this.backups.newId();
+      const results: AccountResult[] = [];
+      for (const t of targets) {
+        if (this.accounts.get(t)!.cloud === 'on') {
+          results.push({ accountId: t, ok: false, error: 'Steam Cloud is on for this account.', filesWritten: 0 });
+          continue;
+        }
+        if (await this.dotaRunning()) {
+          results.push({ accountId: t, ok: false, error: DOTA_RUNNING, filesWritten: 0 });
+          continue;
+        }
+        try {
+          const root = this.rootOf(steamPath, t);
+          const merged = mergeMetaGrid(await readIfExists(safeJoin(root, HERO_GRID_FILE)), config);
+          results.push(
+            await this.writeAccount(steamPath, t, new Map([[HERO_GRID_FILE, merged]]), [], backupId, {
+              reason: 'import',
+              sourceAccountId: null,
+              categories: ['heroGrid'],
+            }),
+          );
         } catch (e) {
           results.push({ accountId: t, ok: false, error: (e as Error).message, filesWritten: 0 });
         }

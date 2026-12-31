@@ -4,8 +4,9 @@ import { api, errorText, formatDate } from './api';
 import { SyncView } from './SyncView';
 import { BackupsView } from './BackupsView';
 import { GuidesView } from './GuidesView';
+import { MetaGridView } from './MetaGridView';
 
-type Tab = 'sync' | 'guides' | 'backups';
+type Tab = 'sync' | 'guides' | 'meta' | 'backups';
 
 export function App() {
   const [state, setState] = useState<AppState | null>(null);
@@ -48,6 +49,9 @@ export function App() {
           <button className={tab === 'guides' ? 'tab active' : 'tab'} onClick={() => setTab('guides')}>
             Guides
           </button>
+          <button className={tab === 'meta' ? 'tab active' : 'tab'} onClick={() => setTab('meta')}>
+            Meta grid
+          </button>
           <button className={tab === 'backups' ? 'tab active' : 'tab'} onClick={() => setTab('backups')}>
             Backups{state && state.backups.length > 0 ? ` (${state.backups.length})` : ''}
           </button>
@@ -89,6 +93,7 @@ export function App() {
             <GuidesView state={state} onChanged={reload} />
           </div>
         )}
+        {state && state.accounts.length > 0 && tab === 'meta' && <MetaGridView state={state} onChanged={reload} />}
         {state && tab === 'backups' && <BackupsView state={state} onChanged={reload} />}
       </main>
     </div>

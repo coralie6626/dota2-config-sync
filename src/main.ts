@@ -3,6 +3,7 @@ import path from 'node:path';
 import started from 'electron-squirrel-startup';
 import { Core } from './main/core';
 import { generateGuides, GuideTool } from './main/guides';
+import { buildPreview, metaGridConfig, MetaSource, normalizeOptions, rankRoles } from './main/meta';
 import type { GuideImportResult, GuideProgress } from './shared/types';
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
@@ -75,6 +76,21 @@ async function importGuides(e: IpcMainInvokeEvent, targetIds: unknown, options: 
 handle('guideToolStatus', () => guideTool.status());
 handleWithSender('importGuides', importGuides);
 handle('cancelGuideImport', async () => guideImport?.abort());
+
+// D2PT requests go through their own in-memory session: the default session (the UI's)
+// blocks every request that isn't the app's own files.
+const metaSource = new MetaSource((url, init) => session.fromPartition('d2pt-meta').fetch(url, init));
+
+handle('fetchMeta', async (options) => {
+  const o = normalizeOptions(options);
+  return buildPreview(await metaSource.stats(o.period), o);
+});
+handle('importMetaGrid', async (targetIds, options) => {
+  const o = normalizeOptions(options);
+  const { stats } = await metaSource.stats(o.period);
+  const targets = Array.isArray(targetIds) ? targetIds.map(String) : [];
+  return core.installMetaGrid(targets, metaGridConfig(rankRoles(stats, o)));
+});
 
 handle('listAccounts', () => core.listAccounts());
 handle('getDiff', (s, t, c) => core.getDiff(s as string, t as string, c as never));
