@@ -72,7 +72,7 @@ export function BackupsView({ state, onChanged }: Props) {
                   {b.reason === 'push'
                     ? `push from ${names.get(b.sourceAccountId ?? '')?.name ?? b.sourceAccountId ?? '?'}`
                     : b.reason === 'import'
-                      ? 'D2PT guide import'
+                      ? b.categories.includes('heroGrid') ? 'D2PT meta grid' : 'D2PT guide import'
                       : 'restore'}
                 </td>
                 <td>{b.categories.map(categoryLabel).join(', ')}</td>
