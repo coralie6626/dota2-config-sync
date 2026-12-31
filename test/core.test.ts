@@ -193,6 +193,25 @@ describe('Core on a fake Steam folder', () => {
     expect((await c.listAccounts()).backups.map((x) => x.reason)).toEqual(['restore', 'push']);
   });
 
+  it('copies the in-game keybinds file with the hotkeys', async () => {
+    const LST = (key: string) =>
+      `"KeyBindings"\n{\n\t"Name"\t\t"ARROW"\n\t"Keys"\n\t{\n\t\t"Inventory4"\n\t\t{\n\t\t\t"Key"\t\t"${key}"\n\t\t}\n\t}\n}\n`;
+    const lst = 'remote/cfg/dotakeys_personal.lst';
+    await write(acc('111', lst), LST('SPACE'));
+    await write(acc('222', lst), LST('V'));
+    const c = core();
+    await c.listAccounts();
+    const diff = await c.getDiff('111', '222', ['hotkeys']);
+    expect(diff[0].files.find((f) => f.file === lst)!.changes).toEqual([
+      { path: ['Keys', 'Inventory4', 'Key'], kind: 'changed', before: 'V', after: 'SPACE' },
+    ]);
+    const r = await c.push('111', ['222'], ['hotkeys']);
+    expect(r.ok).toBe(true);
+    expect(await fs.readFile(acc('222', lst), 'utf8')).toBe(LST('SPACE'));
+    await c.restore(r.results[0].backupId!, '222');
+    expect(await fs.readFile(acc('222', lst), 'utf8')).toBe(LST('V'));
+  });
+
   it('blocks pushes while Dota runs', async () => {
     const c = core();
     await c.listAccounts();

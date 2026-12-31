@@ -24,7 +24,7 @@ export const CATEGORIES: readonly CategoryInfo[] = [
     id: 'hotkeys',
     label: 'Hotkeys',
     defaultOn: true,
-    patterns: ['remote/user_keys.vcfg', 'local/cfg/user_keys_0_slot*.vcfg'],
+    patterns: ['remote/cfg/dotakeys_personal.lst', 'remote/user_keys.vcfg', 'local/cfg/user_keys_0_slot*.vcfg'],
   },
   {
     id: 'convars',
