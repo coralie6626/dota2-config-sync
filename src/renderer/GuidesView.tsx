@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type {
   AppState,
   GuideImportResult,
@@ -7,7 +7,7 @@ import type {
 } from '../shared/types';
 import { api, errorText } from './api';
 import { Confirm } from './Confirm';
-import { CloudBadge } from './CloudBadge';
+import { AccountPicker, usePickedAccounts } from './AccountPicker';
 
 interface Props {
   state: AppState;
@@ -16,14 +16,10 @@ interface Props {
 
 export function GuidesView({ state, onChanged }: Props) {
   const { accounts } = state;
-  const byId = useMemo(
-    () => new Map(accounts.map((a) => [a.id, a])),
-    [accounts],
-  );
+  const { byId, targets, setTargets } = usePickedAccounts(accounts);
 
   const [tool, setTool] = useState<GuideToolStatus | null>(null);
   const [checking, setChecking] = useState(false);
-  const [targets, setTargets] = useState<Set<string>>(new Set());
   const [replace, setReplace] = useState(true);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -53,27 +49,6 @@ export function GuidesView({ state, onChanged }: Props) {
   }, [checkTool]);
 
   useEffect(() => api.onGuideProgress(setProgress), []);
-
-  // Drop targets that disappeared or can't be written.
-  useEffect(() => {
-    setTargets(
-      (t) =>
-        new Set(
-          [...t].filter((id) => byId.has(id) && byId.get(id)!.cloud !== 'on'),
-        ),
-    );
-  }, [byId]);
-
-  const writable = accounts.filter((a) => a.cloud !== 'on');
-  const toggle = (id: string) =>
-    setTargets((t) => {
-      const n = new Set(t);
-      if (n.has(id)) n.delete(id);
-      else n.add(id);
-      return n;
-    });
-  const allPicked =
-    writable.length > 0 && writable.every((a) => targets.has(a.id));
 
   const blocker = !tool
     ? 'Checking for d2pt-guides…'
@@ -165,44 +140,13 @@ export function GuidesView({ state, onChanged }: Props) {
         </div>
       </section>
 
-      <section className="card">
-        <div className="diff-head">
-          <h2>Install into</h2>
-          <button
-            className="small-btn"
-            disabled={busy || writable.length === 0}
-            onClick={() =>
-              setTargets(
-                allPicked ? new Set() : new Set(writable.map((a) => a.id)),
-              )
-            }
-          >
-            {allPicked ? 'Clear' : 'Pick all'}
-          </button>
-        </div>
-        <ul className="guide-accounts">
-          {accounts.map((a) => {
-            const blocked = a.cloud === 'on';
-            return (
-              <li key={a.id}>
-                <label
-                  className={blocked ? 'muted' : ''}
-                  title={blocked ? 'Steam Cloud is on for this account' : ''}
-                >
-                  <input
-                    type="checkbox"
-                    checked={targets.has(a.id)}
-                    disabled={blocked || busy}
-                    onChange={() => toggle(a.id)}
-                  />
-                  <span className="account-name">{a.name}</span>{' '}
-                  <span className="muted small">{a.id}</span>
-                </label>
-                <CloudBadge account={a} />
-              </li>
-            );
-          })}
-        </ul>
+      <AccountPicker
+        title="Install into"
+        accounts={accounts}
+        targets={targets}
+        setTargets={setTargets}
+        disabled={busy}
+      >
         <label className="option">
           <input
             type="checkbox"
@@ -216,7 +160,7 @@ export function GuidesView({ state, onChanged }: Props) {
             · guides you made or got elsewhere are never touched
           </span>
         </label>
-      </section>
+      </AccountPicker>
 
       {busy && (
         <section className="card">

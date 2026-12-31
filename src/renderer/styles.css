@@ -601,3 +601,58 @@ td.key .branch::after {
   background: var(--accent);
   transition: width 0.3s;
 }
+
+/* Meta grid */
+.meta-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin: 10px 0;
+}
+.meta-options select {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px 6px;
+}
+.meta-roles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.meta-role {
+  padding: 8px 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.meta-role h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+.meta-role ol {
+  margin: 0;
+  padding-left: 22px;
+}
+.meta-role h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.meta-role .meta-col {
+  margin-left: auto;
+  font-weight: normal;
+}
+.meta-role li span:first-child {
+  margin-right: 6px;
+}
+.meta-role li span:last-child {
+  float: right;
+  font-variant-numeric: tabular-nums;
+}
+.meta-roles.stale {
+  opacity: 0.5;
+}

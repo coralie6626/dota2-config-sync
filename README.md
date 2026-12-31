@@ -24,6 +24,7 @@ to a scratch folder to try pushes safely. The packaged app ignores both.
 - `src/main/kv.ts`, `diff.ts`: text and binary KeyValues parsers, flatten and key-by-key diff
 - `src/main/steam.ts`: Steam path, account discovery, persona names, Steam Cloud status, Dota process check
 - `src/main/guides.ts`: runs the d2pt-guides Python tool and reads the guides it generates
+- `src/main/meta.ts`: fetches D2PT's per-position hero stats and builds the "D2PT Meta" hero grid
 - `src/main/backups.ts`: zip backups in `%APPDATA%\Dota 2 Config Sync\backups\<timestamp>\<account>\`
 - `src/renderer/`: React UI
 
@@ -53,3 +54,22 @@ pip install git+https://github.com/Darktex/d2pt-guides
 - "Remove older D2PT guides" deletes only guides whose title starts with `D2PT ` for the same heroes. Re-imports
   overwrite the same file names, so players who follow a guide keep following it.
 - dota2protracker.com blocks most VPN and datacenter IPs (403). Start Dota 2 after an import.
+
+## D2PT meta hero grid (Meta grid tab)
+
+Adds a hero grid config named **D2PT Meta** with one row per role (Carry, Mid, Offlane, Soft Support,
+Hard Support), holding the top 10, 15 or 20 heroes of that role by Dota2ProTracker's rating for the
+picked period. Heroes with fewer than the picked number of matches in the role are left out. Needs no Python.
+
+- Periods: D2PT's current patch (labelled with the patch name D2PT reports, e.g. "Patch 7.42a") and the
+  last 8 days. They're the `meta_period` values `patch` and `8` that dota2protracker.com/meta uses, so a
+  new patch shows up on its own. Add more in `periodChoices` in `src/main/meta.ts`.
+- Data: the same table the /meta page shows, one request per position to
+  `/meta/api/section?section=meta&meta_period=<period>&meta_position=pos+<n>&meta_mmr=7000`,
+  kept for 30 minutes per period. It goes through Electron's network stack in its own in-memory
+  session (Node's built-in fetch gets a 403 from Cloudflare).
+- Writes `remote/cfg/hero_grid_config.json` in the exact layout Dota writes it (floats with six decimals),
+  with the usual backup, Dota check and Steam Cloud check. The player's other grid configs are kept;
+  re-importing replaces only the D2PT Meta config. A file that isn't valid JSON is left alone and reported.
+- Dota only loads files Steam lists for the account in `570/remotecache.vdf`. An account where Dota never
+  saved a hero grid has no entry for it, so a grid written there doesn't show in game.

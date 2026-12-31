@@ -24,7 +24,7 @@ export const CATEGORIES: readonly CategoryInfo[] = [
     id: 'hotkeys',
     label: 'Hotkeys',
     defaultOn: true,
-    patterns: ['remote/user_keys.vcfg', 'local/cfg/user_keys_0_slot*.vcfg'],
+    patterns: ['remote/cfg/dotakeys_personal.lst', 'remote/user_keys.vcfg', 'local/cfg/user_keys_0_slot*.vcfg'],
   },
   {
     id: 'convars',
@@ -182,6 +182,46 @@ export interface GuideImportResult extends WriteResult {
   heroes: number;
 }
 
+/** A Dota2ProTracker period: "patch" (the current patch) or a number of days, e.g. "8". */
+export type MetaPeriod = string;
+
+export interface MetaOptions {
+  /** Heroes per role: 10, 15 or 20. */
+  perRole: number;
+  /** Leave out heroes with fewer matches than this in a position. */
+  minMatches: number;
+  /** Which D2PT stats to rank by. */
+  period: MetaPeriod;
+}
+
+export interface MetaHero {
+  heroId: number;
+  name: string;
+  matches: number;
+  winrate: number;
+  /** Dota2ProTracker's rating for this hero in this position, 0-100. */
+  rating: number;
+  /** D2PT's tier letter (S, A, B...), when it gives one. */
+  tier: string | null;
+}
+
+export interface MetaRole {
+  position: 1 | 2 | 3 | 4 | 5;
+  label: string;
+  heroes: MetaHero[];
+}
+
+/** The top heroes of each role, as they would go into the "D2PT Meta" hero grid. */
+export interface MetaPreview {
+  fetchedAt: string;
+  options: MetaOptions;
+  /** The patch D2PT's "patch" period covers, e.g. "7.42a". */
+  patch: string | null;
+  /** Periods to offer in the picker. */
+  periods: Array<{ value: MetaPeriod; label: string }>;
+  roles: MetaRole[];
+}
+
 export interface Api {
   listAccounts(): Promise<AppState>;
   getDiff(sourceId: string, targetId: string, categories: CategoryId[]): Promise<CategoryDiff[]>;
@@ -193,6 +233,10 @@ export interface Api {
   cancelGuideImport(): Promise<void>;
   /** Progress of a running import. Returns a function that stops listening. */
   onGuideProgress(cb: (p: GuideProgress) => void): () => void;
+  /** Fetch Dota2ProTracker's hero stats and rank the top heroes of each role. */
+  fetchMeta(options: MetaOptions): Promise<MetaPreview>;
+  /** Add or replace the "D2PT Meta" config in the target accounts' hero grids. */
+  importMetaGrid(targetIds: string[], options: MetaOptions): Promise<WriteResult>;
 }
 
 /** Separator for joining key paths into map keys. Never appears in config text. */

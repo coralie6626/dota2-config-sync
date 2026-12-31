@@ -2,7 +2,14 @@
 // category names and plain options, never file paths or commands.
 
 import { contextBridge, ipcRenderer } from 'electron';
-import type { Api, GuideProgress } from './shared/types';
+import type { Api, GuideProgress, MetaOptions } from './shared/types';
+
+/** Plain copies only: the main process checks them again. */
+const metaOptions = (o: MetaOptions) => ({
+  perRole: Number(o?.perRole),
+  minMatches: Number(o?.minMatches),
+  period: String(o?.period ?? ''),
+});
 
 const api: Api = {
   listAccounts: () => ipcRenderer.invoke('listAccounts'),
@@ -14,6 +21,9 @@ const api: Api = {
   importGuides: (targetIds, options) =>
     ipcRenderer.invoke('importGuides', [...targetIds].map(String), { replace: options?.replace === true }),
   cancelGuideImport: () => ipcRenderer.invoke('cancelGuideImport'),
+  fetchMeta: (options) => ipcRenderer.invoke('fetchMeta', metaOptions(options)),
+  importMetaGrid: (targetIds, options) =>
+    ipcRenderer.invoke('importMetaGrid', [...targetIds].map(String), metaOptions(options)),
   onGuideProgress: (cb) => {
     const listener = (_e: unknown, p: GuideProgress) => cb(p);
     ipcRenderer.on('guideProgress', listener);
